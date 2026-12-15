@@ -42,6 +42,17 @@
           <ComboBox ItemsSource="{Binding Cables}" SelectedItem="{Binding SelectedCable}" Width="245"
                     AutomationProperties.Name="Virtual cable input" />
         </views:SettingCard>
+        <views:SettingCard Classes="nested" Header="Received volume"
+                           Description="Adjust the virtual microphone. Boosting above 100% can distort loud sounds.">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Slider Width="158" Minimum="0" Maximum="{Binding MaxReceiverVolume}" TickFrequency="1"
+                    IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
+                    Value="{Binding ReceiverVolume, Mode=TwoWay}" AutomationProperties.Name="Received volume" />
+            <TextBlock Width="42" VerticalAlignment="Center" TextAlignment="Right"
+                       Text="{Binding ReceiverVolume, StringFormat='{}{0}%'}" />
+            <Button Content="Reset" Command="{Binding ResetVolumeCommand}" />
+          </StackPanel>
+        </views:SettingCard>
         <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap" IsVisible="{Binding !UseVbCable}"
                    Text="Install the RoboMouse Microphone driver on this PC, then select it in your calling app." />
       </StackPanel>

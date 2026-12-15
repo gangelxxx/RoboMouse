@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RoboMouse.App.Services;
+using RoboMouse.Core.Configuration;
 
 namespace RoboMouse.App.ViewModels;
 
@@ -8,6 +9,17 @@ public sealed partial class GeneralPageViewModel
 {
     private CancellationTokenSource? _operation;
     private byte[]? _clip;
+    private readonly Action<int?> _previewVolume;
+    [ObservableProperty] private int _receiverVolume;
+    public int MaxReceiverVolume => AppSettings.MaxReceiverVolume;
+
+    private void PreviewVolume() =>
+        _previewVolume(IsReceiving && GetMicrophoneSettings() == _savedMicrophone ? ReceiverVolume : null);
+
+    partial void OnReceiverVolumeChanged(int value) => PreviewVolume();
+
+    [RelayCommand]
+    private void ResetVolume() => ReceiverVolume = 100;
     internal IncomingAudioTest? IncomingTest { get; init; }
     internal Func<string, bool, IProgress<int>, CancellationToken, Task<byte[]>> RecordAudio { get; init; } =
         MicrophoneTest.RecordAsync;
@@ -31,12 +43,17 @@ public sealed partial class GeneralPageViewModel
         ? $"Speak on the sending PC. Record 5 seconds of incoming audio or check what apps hear on {TestSource}."
         : "Speak into the selected microphone. The test clip stays in memory on this PC.";
 
-    partial void OnSelectedRouteChanged(Route? value) => ClearTest();
+    partial void OnSelectedRouteChanged(Route? value) => RouteChanged();
     partial void OnSelectedInputChanged(string? value) => ClearTest();
-    partial void OnUseVbCableChanged(bool value) => ClearTest();
+    partial void OnUseVbCableChanged(bool value) => RouteChanged();
+    private void RouteChanged()
+    {
+        PreviewVolume();
+        ClearTest();
+    }
     partial void OnSelectedCableChanged(string? value)
     {
-        ClearTest();
+        RouteChanged();
         OnPropertyChanged(nameof(CableOutput));
         OnPropertyChanged(nameof(CableDescription));
     }

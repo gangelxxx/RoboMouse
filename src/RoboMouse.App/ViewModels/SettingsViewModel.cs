@@ -249,6 +249,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         Advanced.SaveCrossing(_settings.Crossing);
         if (!General.IsReceiving)
             _settings.PreferredMicrophone = General.SelectedInput;
+        else
+            _settings.ReceiverVolume = General.ReceiverVolume;
         var microphone = General.GetMicrophoneSettings();
         _settings.Microphone = microphone != null && _settings.Peers.Any(p => microphone.Matches(p.Id, p.IdentityKey))
             ? microphone : null;

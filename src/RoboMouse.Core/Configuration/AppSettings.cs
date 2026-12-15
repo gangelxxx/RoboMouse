@@ -62,6 +62,23 @@ public class AppSettings
     // Choosing a source for a local test never grants permission to send it.
     public string? PreferredMicrophone { get; set; }
 
+    public const int MaxReceiverVolume = 200;
+    private volatile int _receiverVolume = 100;
+    private volatile int _previewVolume = -1;
+
+    public int ReceiverVolume
+    {
+        get => _receiverVolume;
+        set => _receiverVolume = Math.Clamp(value, 0, MaxReceiverVolume);
+    }
+
+    // Other settings can be saved while the slider is moving.
+    [JsonIgnore]
+    public int ActiveReceiverVolume => _previewVolume is >= 0 and var volume ? volume : ReceiverVolume;
+
+    public void PreviewReceiverVolume(int? value) =>
+        _previewVolume = value.HasValue ? Math.Clamp(value.Value, 0, MaxReceiverVolume) : -1;
+
     private volatile MicrophoneSettings? _microphone;
     public MicrophoneSettings? Microphone
     {

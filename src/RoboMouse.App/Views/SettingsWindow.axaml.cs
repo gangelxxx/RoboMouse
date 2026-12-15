@@ -31,6 +31,7 @@ public partial class SettingsWindow : Window
         Closed += (_, _) =>
         {
             _refreshTimer.Stop();
+            settings.PreviewReceiverVolume(null);
             ViewModel.General.ClearTest();
         };
     }

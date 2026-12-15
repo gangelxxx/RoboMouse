@@ -17,6 +17,13 @@
    Keep your speakers or headset selected for playback. Use **Refresh devices**
    after plugging in hardware. Select **Off** and save to stop sharing.
 
+**Received volume** adjusts the virtual microphone on this PC while you move the
+slider. Set 0% to mute its output, 100% for the original level or up to 200% to
+boost quiet speech. Loud sounds can clip above 100%. **Reset** returns to 100%.
+**Save** keeps the level and **Cancel** restores the previous value. Record a new
+**Test CABLE Output** clip to check the result. **Test incoming audio** still
+captures the original signal, even at 0%. To stop receiving, select **Off** and save.
+
 The receiver buffers up to 70 ms of incoming speech before starting VB-CABLE
 playback or recovering from an interruption. This smooths out uneven packet
 arrival. The playback queue holds up to 160 ms and drops the oldest packet

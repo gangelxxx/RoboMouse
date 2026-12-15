@@ -80,6 +80,8 @@ public sealed partial class GeneralPageViewModel : PageViewModel
     public GeneralPageViewModel(AppSettings settings, IDialogService? dialogs = null)
     {
         _dialogs = dialogs;
+        _receiverVolume = settings.ReceiverVolume;
+        _previewVolume = settings.PreviewReceiverVolume;
         _useVbCable = settings.Microphone is not { Receive: true, UseVbCable: false };
         foreach (var peer in settings.Peers.Where(p => p != null && !string.IsNullOrWhiteSpace(p.IdentityKey)))
         {

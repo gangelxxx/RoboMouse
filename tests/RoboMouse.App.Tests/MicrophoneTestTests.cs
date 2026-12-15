@@ -2,12 +2,75 @@ using RoboMouse.App.Services;
 using RoboMouse.App.ViewModels;
 using RoboMouse.Core.Configuration;
 using RoboMouse.Core.Network.Protocol;
+using System.Runtime.InteropServices;
 using Xunit;
 
 namespace RoboMouse.App.Tests;
 
 public class MicrophoneTestTests
 {
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(50, 10000, -10000)]
+    [InlineData(100, 20000, -20000)]
+    [InlineData(200, 32767, -32768)]
+    public void ReceiverVolume_ScalesBothPolaritiesAndPreservesIncomingAudio(int percent, int positive, int negative)
+    {
+        short[] samples = [20000, -20000];
+        var input = MemoryMarshal.AsBytes(samples.AsSpan()).ToArray();
+        var output = MicrophoneRelay.ApplyVolume(input, percent);
+        Assert.Equal(new short[] { (short)positive, (short)negative }, MemoryMarshal.Cast<byte, short>(output).ToArray());
+        Assert.Equal(samples, MemoryMarshal.Cast<byte, short>(input).ToArray());
+    }
+
+    [Fact]
+    public async Task ReceiverVolume_PreviewsOnlySavedRouteAndPersistsOnSave()
+    {
+        var settings = Samples.Settings();
+        var peer = settings.Peers[0];
+        peer.IdentityKey = "paired";
+        settings.Microphone = new MicrophoneSettings(peer.Id, peer.IdentityKey, true, "") { UseVbCable = true };
+        var vm = new SettingsViewModel(settings, new FakeBackend(), new FakeDialogs(), "1.3.9");
+        var page = vm.General;
+        Assert.Equal(100, page.ReceiverVolume);
+        page.ReceiverVolume = 40;
+        Assert.Equal(40, settings.ActiveReceiverVolume);
+        Assert.Equal(100, settings.ReceiverVolume);
+        page.SelectedCable = "CABLE-B Input";
+        Assert.Equal(100, settings.ActiveReceiverVolume);
+        page.SelectedCable = "CABLE Input";
+        Assert.Equal(40, settings.ActiveReceiverVolume);
+        page.ResetVolumeCommand.Execute(null);
+        Assert.Equal(100, settings.ActiveReceiverVolume);
+        page.ReceiverVolume = 135;
+        await vm.SaveCommand.ExecuteAsync(null);
+        settings.PreviewReceiverVolume(null);
+        Assert.Equal(135, settings.ActiveReceiverVolume);
+        Assert.Equal(135, new GeneralPageViewModel(settings).ReceiverVolume);
+    }
+
+    [Fact]
+    public void ReceiverVolume_PreviewDoesNotLeakIntoSettingsFile()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            var settings = Samples.Settings();
+            settings.ReceiverVolume = 65;
+            settings.PreviewReceiverVolume(0);
+            settings.Save(path);
+            Assert.Equal(0, settings.ActiveReceiverVolume);
+            Assert.Equal(65, AppSettings.Load(path).ActiveReceiverVolume);
+            settings.PreviewReceiverVolume(null);
+            Assert.Equal(65, settings.ActiveReceiverVolume);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
     private static (GeneralPageViewModel Page, MicrophoneSettings Route, IncomingAudioTest Test) Receiver()
     {
         var peer = new PeerConfig { IdentityKey = "paired" };

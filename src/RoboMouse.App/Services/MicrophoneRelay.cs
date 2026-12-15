@@ -4,6 +4,7 @@ using RoboMouse.Core.Configuration;
 using RoboMouse.Core.Network;
 using RoboMouse.Core.Network.Protocol;
 using RoboMouse.MicProbe;
+using System.Runtime.InteropServices;
 using System.Threading.Channels;
 
 namespace RoboMouse.App.Services;
@@ -80,6 +81,22 @@ internal sealed class MicrophoneRelay : IDisposable
         }
     }
 
+    internal static byte[] ApplyVolume(byte[] samples, int percent)
+    {
+        if (percent == 100)
+            return samples;
+
+        var output = new byte[samples.Length];
+        if (percent == 0)
+            return output;
+
+        var source = MemoryMarshal.Cast<byte, short>(samples);
+        var target = MemoryMarshal.Cast<byte, short>(output.AsSpan());
+        for (int i = 0; i < source.Length; i++)
+            target[i] = (short)Math.Clamp(source[i] * percent / 100, short.MinValue, short.MaxValue);
+        return output;
+    }
+
     private async Task ReceiveAsync(PeerConnection peer, MicrophoneSettings route, Func<bool> active)
     {
         using var cable = route.UseVbCable ? new VbCableOutput(route.CableInput) : null;
@@ -111,10 +128,11 @@ internal sealed class MicrophoneRelay : IDisposable
                 if (audio.Reader.TryRead(out var samples))
                 {
                     IncomingTest.Observe(route, samples);
+                    var output = ApplyVolume(samples, _settings.ActiveReceiverVolume);
                     if (cable != null)
-                        cable.Write(samples);
+                        cable.Write(output);
                     else
-                        Microphone.Send(device!, samples);
+                        Microphone.Send(device!, output);
                     lastAudio = now;
                 }
                 else
