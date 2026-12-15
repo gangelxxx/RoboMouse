@@ -77,7 +77,20 @@ internal static class Program
             window.ViewModel.ShowPage(SettingsPage.General);
             var general = window.ViewModel.General;
             general.SelectedRoute = general.Routes.First(route => route.Receive);
+            Dispatcher.UIThread.RunJobs();
+            var audioScroll = window.GetVisualDescendants().OfType<GeneralPageView>().Single()
+                .GetVisualDescendants().OfType<ScrollViewer>().First();
+            audioScroll.Offset = new Vector(0, 300);
             Capture(window, Path.Combine(outDir, $"settings-microphone{suffix}.png"));
+            general.SelectedRoute = general.Routes.First(route => !route.Receive && route.Key.Length > 0);
+            general.Inputs = ["Desk microphone", "Headset microphone"];
+            general.SelectedInput = "Desk microphone";
+            general.Monitors = ["Headphones"];
+            general.SelectedMonitor = "Headphones";
+            general.HasRecording = true;
+            general.TestStatus = "Clip ready. Use headphones to avoid feedback.";
+            Capture(window, Path.Combine(outDir, $"settings-microphone-send{suffix}.png"));
+            audioScroll.Offset = default;
             general.SelectedRoute = general.Routes[0];
 
             // The layout page again with a second, smaller monitor that has been made the main display.

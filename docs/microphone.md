@@ -7,14 +7,28 @@
    **Install Driver** and restart Windows. If already installed, skip this step.
    VB-CABLE is independent of RoboMouse and stays installed when you remove RoboMouse.
 2. Pair the PCs and reopen **Settings > General**. On the receiving PC select
-   **Receive from** the sending PC, turn on **Use VB-CABLE** and save. This is
+   **Receive from** the sending PC, turn on **Use VB-CABLE**, choose a cable input and save. This is
    the default for new receivers. Existing receiver settings keep their old driver.
 3. On the sender choose **Send to** the receiver, select a physical microphone
    and save. Check the tray tooltip or General page for status.
-4. Choose **CABLE Output** as the microphone in the receiving app. Keep your
-   speakers or headset selected for playback. RoboMouse writes only to the
-   standard **CABLE Input** device. If it is missing, enable it in Windows
-   Sound settings and restore its default name. Select **Off** and save to stop.
+4. In the receiving app, select the microphone shown under **Send received audio to**.
+   Both **CABLE Input** and **CABLE In 16ch** feed **CABLE Output**. If separately
+   installed, CABLE-A through CABLE-D have matching lettered outputs.
+   Keep your speakers or headset selected for playback. Use **Refresh devices**
+   after plugging in hardware. Select **Off** and save to stop sharing.
+
+### Test the microphone
+
+In Settings > General, select a source under **Microphone to share** and press
+**Record 5 s**. The level moves as you speak. You can test a local microphone
+even with sharing off. For a remote test, save both PCs’ sharing settings first,
+then reopen General on the receiver. The test records from the selected virtual
+microphone, including any other audio routed there. It does not change live
+sharing or transmit the clip.
+
+Choose headphones or speakers and press **Play**. Use **Stop** to cancel a
+recording or playback. **Clear**, switching sources, refreshing devices, leaving
+General or closing the window discards the clip. No audio file is written.
 
 [VB-CABLE by VB-Audio](https://www.vb-cable.com/) is donationware. Contributions
 are welcome. The standard unmodified package can also be installed separately
@@ -23,7 +37,7 @@ from [VB-Audio](https://vb-audio.com/Cable/). Check the
 deploying in an organization.
 
 To build the offline installer with Inno Setup 6 and .NET 10, run
-`pwsh -File packaging/Build-Installer.ps1 -Version 1.3.4 -WithVbCable`
+`pwsh -File packaging/Build-Installer.ps1 -Version 1.3.5 -WithVbCable`
 from the repository root. The build checks the SHA-256 of the official
 Pack46 archive. To build offline, put VBCABLE_Driver_Pack46.zip in the
 output directory first. The installer launches the vendor setup interactively

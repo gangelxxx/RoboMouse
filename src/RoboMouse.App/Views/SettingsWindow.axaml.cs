@@ -28,7 +28,11 @@ public partial class SettingsWindow : Window
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _refreshTimer.Tick += (_, _) => ViewModel.Refresh();
         _refreshTimer.Start();
-        Closed += (_, _) => _refreshTimer.Stop();
+        Closed += (_, _) =>
+        {
+            _refreshTimer.Stop();
+            ViewModel.General.ClearTest();
+        };
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();

@@ -165,6 +165,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnSelectedPageChanged(NavigationItem? value)
     {
+        if (value?.Page != General)
+            General.ClearTest();
         foreach (var page in Pages)
             page.Page.IsActive = page == value;
         if (value?.Page == Layout)
@@ -245,6 +247,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.LockCursorHotkey = Advanced.LockCursorHotkey.Trim();
         _settings.LockAllHotkey = Advanced.LockAllHotkey.Trim();
         Advanced.SaveCrossing(_settings.Crossing);
+        if (!General.IsReceiving)
+            _settings.PreferredMicrophone = General.SelectedInput;
         var microphone = General.GetMicrophoneSettings();
         _settings.Microphone = microphone != null && _settings.Peers.Any(p => microphone.Matches(p.Id, p.IdentityKey))
             ? microphone : null;

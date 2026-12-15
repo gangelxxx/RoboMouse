@@ -29,7 +29,7 @@ public sealed partial class GeneralPageViewModel : PageViewModel
 
     public List<Route> Routes { get; } = [new("Off", "", "", false)];
     public bool HasAudioPeers => Routes.Count > 1;
-    public List<string> Inputs { get; } = [];
+    [ObservableProperty] private List<string> _inputs = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSending), nameof(IsReceiving))]
     private Route? _selectedRoute;
     [ObservableProperty] private string? _selectedInput;
@@ -40,7 +40,10 @@ public sealed partial class GeneralPageViewModel : PageViewModel
     internal MicrophoneSettings? GetMicrophoneSettings() =>
         SelectedRoute is { Key.Length: > 0 } route
             ? new(route.Id, route.Key, route.Receive, route.Receive ? "" : SelectedInput ?? "")
-            { UseVbCable = route.Receive && UseVbCable }
+            {
+                UseVbCable = route.Receive && UseVbCable,
+                CableInput = route.Receive && UseVbCable ? SelectedCable ?? VbCableOutput.Standard : VbCableOutput.Standard
+            }
             : null;
 
     [ObservableProperty] private bool _shareClipboard;
@@ -87,18 +90,9 @@ public sealed partial class GeneralPageViewModel : PageViewModel
         var saved = settings.Microphone;
         _selectedRoute = Routes.FirstOrDefault(r => saved != null &&
             saved.Matches(r.Id, r.Key) && saved.Receive == r.Receive) ?? Routes[0];
-        try
-        {
-            Inputs.AddRange(MicrophoneRelay.Inputs().Select(d => d.Name));
-        }
-        catch (Exception)
-        {
-            // Device enumeration must never prevent opening Settings.
-            Inputs.Clear();
-        }
-        _selectedInput = saved is { Receive: false } ? saved.Input : Inputs.FirstOrDefault();
-        if (!string.IsNullOrEmpty(_selectedInput) && !Inputs.Contains(_selectedInput))
-            Inputs.Add(_selectedInput);
+        _selectedInput = saved is { Receive: false } ? saved.Input : settings.PreferredMicrophone;
+        _selectedCable = saved is { Receive: true, UseVbCable: true } ? saved.CableInput : null;
+        RefreshDevices();
         _machineName = settings.MachineName;
         _startWithWindows = settings.StartWithWindows;
         _startMinimized = settings.StartMinimized;

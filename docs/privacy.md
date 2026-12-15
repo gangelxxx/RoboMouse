@@ -12,7 +12,9 @@ paired with each other. It is designed so that your data never leaves those comp
   controlling that computer or have copied something to share. It is encrypted in transit.
 - **Microphone sharing** is off by default. If enabled on both PCs, encrypted audio goes to the
   selected paired PC while it signals readiness, even when your pointer is elsewhere. The choice
-  persists across restarts. RoboMouse buffers audio in memory and does not save recordings.
+  persists across restarts. RoboMouse buffers audio in memory. The optional
+  five-second microphone test records only on request, keeps the clip in memory on this PC
+  and discards it when you clear it or leave General.
   Applications using the virtual microphone on the receiving PC can record the audio.
 - **Discovery broadcasts** on your local network contain the computer's name, a random RoboMouse
   machine id, its screen size, the port RoboMouse listens on and its RoboMouse identity public key,

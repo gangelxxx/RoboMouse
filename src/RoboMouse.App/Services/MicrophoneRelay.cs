@@ -25,7 +25,7 @@ internal sealed class MicrophoneRelay : IDisposable
         _worker = Task.Run(() => RunAsync(_stop.Token));
     }
 
-    internal static IEnumerable<(int Index, string Name)> Inputs()
+    internal static IEnumerable<(int Index, string Name)> Inputs(bool includeVirtual = false)
     {
         if (!OperatingSystem.IsWindows())
             yield break;
@@ -33,8 +33,8 @@ internal sealed class MicrophoneRelay : IDisposable
         for (int i = 0; i < WaveInEvent.DeviceCount; i++)
         {
             var name = WaveInEvent.GetCapabilities(i).ProductName;
-            if (!name.Contains("RoboMouse", StringComparison.OrdinalIgnoreCase) &&
-                !name.StartsWith("CABLE Output", StringComparison.OrdinalIgnoreCase))
+            if (includeVirtual || (!name.Contains("RoboMouse", StringComparison.OrdinalIgnoreCase) &&
+                !name.StartsWith("CABLE", StringComparison.OrdinalIgnoreCase)))
                 yield return (i, name);
         }
     }
@@ -63,7 +63,7 @@ internal sealed class MicrophoneRelay : IDisposable
                         _settings.Microphone == route && peer.IsConnected && _service.GetConnection(route.PeerId) == peer;
 
                     if (route.Receive)
-                        await ReceiveAsync(peer, route.UseVbCable, Active);
+                        await ReceiveAsync(peer, route, Active);
                     else
                         await SendAsync(peer, route.Input, Active);
                 }
@@ -79,10 +79,10 @@ internal sealed class MicrophoneRelay : IDisposable
         }
     }
 
-    private async Task ReceiveAsync(PeerConnection peer, bool useVbCable, Func<bool> active)
+    private async Task ReceiveAsync(PeerConnection peer, MicrophoneSettings route, Func<bool> active)
     {
-        using var cable = useVbCable ? new VbCableOutput() : null;
-        using var device = useVbCable ? null : Microphone.Open();
+        using var cable = route.UseVbCable ? new VbCableOutput(route.CableInput) : null;
+        using var device = route.UseVbCable ? null : Microphone.Open();
         var audio = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(6)
         {
             FullMode = BoundedChannelFullMode.DropOldest

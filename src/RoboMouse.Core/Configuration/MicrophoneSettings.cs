@@ -6,6 +6,8 @@ public sealed record MicrophoneSettings(string PeerId, string IdentityKey, bool 
     // Existing receiver permissions stay tied to the original RoboMouse driver.
     public bool UseVbCable { get; init; }
 
+    public string CableInput { get; init; } = "CABLE Input";
+
     public bool Matches(string id, string key) =>
         !string.IsNullOrWhiteSpace(key) && PeerId == id && IdentityKey == key;
 }

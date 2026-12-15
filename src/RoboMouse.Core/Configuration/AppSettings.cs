@@ -59,6 +59,9 @@ public class AppSettings
     /// </summary>
     public List<PeerConfig> Peers { get; set; } = new();
 
+    // Choosing a source for a local test never grants permission to send it.
+    public string? PreferredMicrophone { get; set; }
+
     private volatile MicrophoneSettings? _microphone;
     public MicrophoneSettings? Microphone
     {
