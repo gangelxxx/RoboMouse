@@ -3,11 +3,13 @@
 #include <windows.h>
 #include <setupapi.h>
 #include <newdev.h>
+#include <cfgmgr32.h>
 #include <devguid.h>
 #include <string>
 
 #pragma comment(lib, "setupapi.lib")
 #pragma comment(lib, "newdev.lib")
+#pragma comment(lib, "cfgmgr32.lib")
 #pragma comment(lib, "uuid.lib")
 
 // A fixed root instance lets an upgrade find exactly the device we created.
@@ -48,14 +50,27 @@ static DWORD Configure(HDEVINFO devices, bool install)
     }
 
     BOOL reboot = FALSE;
-    if (!UpdateDriverForPlugAndPlayDevices(nullptr, Hardware, inf.c_str(), INSTALLFLAG_NONINTERACTIVE, &reboot))
+    // DiInstallDriver already updated any matching installed device. For a
+    // fresh root instance, bind it to the package we just staged.
+    if (!existing && !UpdateDriverForPlugAndPlayDevices(nullptr, Hardware, inf.c_str(), INSTALLFLAG_NONINTERACTIVE, &reboot))
     {
         DWORD error = GetLastError();
-        if (!existing)
-            SetupDiCallClassInstaller(DIF_REMOVE, devices, &device);
+        SetupDiCallClassInstaller(DIF_REMOVE, devices, &device);
         return error;
     }
-    return restart || reboot ? ERROR_SUCCESS_REBOOT_REQUIRED : ERROR_SUCCESS;
+    if (restart || reboot)
+        return ERROR_SUCCESS_REBOOT_REQUIRED;
+
+    // Staging can succeed even if Windows refuses to load the kernel image.
+    ULONG status = 0, problem = 0;
+    if (CM_Get_DevNode_Status(&status, &problem, device.DevInst, 0) != CR_SUCCESS ||
+        !(status & DN_STARTED) || (status & DN_HAS_PROBLEM))
+    {
+        if (!existing)
+            SetupDiCallClassInstaller(DIF_REMOVE, devices, &device);
+        return problem == CM_PROB_UNSIGNED_DRIVER ? ERROR_INVALID_IMAGE_HASH : ERROR_NOT_READY;
+    }
+    return ERROR_SUCCESS;
 }
 
 int wmain(int argc, wchar_t** argv)
