@@ -33,7 +33,8 @@ internal sealed class MicrophoneRelay : IDisposable
         for (int i = 0; i < WaveInEvent.DeviceCount; i++)
         {
             var name = WaveInEvent.GetCapabilities(i).ProductName;
-            if (!name.Contains("RoboMouse", StringComparison.OrdinalIgnoreCase))
+            if (!name.Contains("RoboMouse", StringComparison.OrdinalIgnoreCase) &&
+                !name.StartsWith("CABLE Output", StringComparison.OrdinalIgnoreCase))
                 yield return (i, name);
         }
     }
@@ -62,7 +63,7 @@ internal sealed class MicrophoneRelay : IDisposable
                         _settings.Microphone == route && peer.IsConnected && _service.GetConnection(route.PeerId) == peer;
 
                     if (route.Receive)
-                        await ReceiveAsync(peer, Active);
+                        await ReceiveAsync(peer, route.UseVbCable, Active);
                     else
                         await SendAsync(peer, route.Input, Active);
                 }
@@ -78,9 +79,10 @@ internal sealed class MicrophoneRelay : IDisposable
         }
     }
 
-    private async Task ReceiveAsync(PeerConnection peer, Func<bool> active)
+    private async Task ReceiveAsync(PeerConnection peer, bool useVbCable, Func<bool> active)
     {
-        using var device = Microphone.Open();
+        using var cable = useVbCable ? new VbCableOutput() : null;
+        using var device = useVbCable ? null : Microphone.Open();
         var audio = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(6)
         {
             FullMode = BoundedChannelFullMode.DropOldest
@@ -101,12 +103,16 @@ internal sealed class MicrophoneRelay : IDisposable
                 var now = Environment.TickCount64;
                 if (now >= nextReady)
                 {
+                    cable?.CheckPlayback();
                     peer.Post(new MicrophoneReadyMessage());
                     nextReady = now + 500;
                 }
                 if (audio.Reader.TryRead(out var samples))
                 {
-                    Microphone.Send(device, samples);
+                    if (cable != null)
+                        cable.Write(samples);
+                    else
+                        Microphone.Send(device!, samples);
                     lastAudio = now;
                 }
                 else

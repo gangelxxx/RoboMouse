@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using RoboMouse.App.Services;
 using RoboMouse.Core.Configuration;
 
@@ -20,6 +21,12 @@ public sealed partial class GeneralPageViewModel : PageViewModel
         public override string ToString() => Label;
     }
 
+    private readonly IDialogService? _dialogs;
+    [ObservableProperty] private bool _useVbCable;
+
+    [RelayCommand]
+    private void OpenVbCable() => _dialogs?.Open("https://vb-audio.com/Cable/");
+
     public List<Route> Routes { get; } = [new("Off", "", "", false)];
     public bool HasAudioPeers => Routes.Count > 1;
     public List<string> Inputs { get; } = [];
@@ -33,6 +40,7 @@ public sealed partial class GeneralPageViewModel : PageViewModel
     internal MicrophoneSettings? GetMicrophoneSettings() =>
         SelectedRoute is { Key.Length: > 0 } route
             ? new(route.Id, route.Key, route.Receive, route.Receive ? "" : SelectedInput ?? "")
+            { UseVbCable = route.Receive && UseVbCable }
             : null;
 
     [ObservableProperty] private bool _shareClipboard;
@@ -65,8 +73,10 @@ public sealed partial class GeneralPageViewModel : PageViewModel
         clipboard.SyncFiles = ShareFiles;
     }
 
-    public GeneralPageViewModel(AppSettings settings)
+    public GeneralPageViewModel(AppSettings settings, IDialogService? dialogs = null)
     {
+        _dialogs = dialogs;
+        _useVbCable = settings.Microphone is not { Receive: true, UseVbCable: false };
         foreach (var peer in settings.Peers.Where(p => p != null && !string.IsNullOrWhiteSpace(p.IdentityKey)))
         {
             var name = settings.Peers.Any(other => other != null && other != peer && other.Name == peer.Name)

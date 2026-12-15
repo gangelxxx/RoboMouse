@@ -74,12 +74,19 @@ WizardStyle=modern
 DisableDirPage=yes
 CloseApplications=no
 
+#ifdef VbCableDir
+[Tasks]
+Name: "vbcable"; Description: "Run VB-Audio VB-CABLE setup (receiving PC only, restart required)"; GroupDescription: "Optional microphone input. VB-CABLE is donationware. Support VB-Audio at www.vb-cable.com"; Flags: unchecked checkedonce; Check: not WizardSilent
+#endif
 #ifdef MicrophoneDriver
 [Tasks]
 Name: "microphone"; Description: "Install the experimental RoboMouse Microphone driver (receiving PC only, requires a trusted driver signature)"; Flags: unchecked; MinVersion: 10.0.22621; Check: IsX64
 #endif
 
 [Files]
+#ifdef VbCableDir
+Source: "{#VbCableDir}\*"; DestDir: "{tmp}\VB-CABLE"; Tasks: vbcable; Flags: ignoreversion recursesubdirs deleteafterinstall
+#endif
 #ifdef MicrophoneDriver
 Source: "{#MicrophoneDriver}\RoboMouseMic.sys"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
 Source: "{#MicrophoneDriver}\RoboMouseMic.inf"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
@@ -105,6 +112,9 @@ Filename: "{app}\Microphone\MicrophoneSetup.exe"; Parameters: "remove"; Flags: r
 Name: "{group}\RoboMouse"; Filename: "{app}\RoboMouse.App.exe"
 
 [Run]
+#ifdef VbCableDir
+Filename: "{tmp}\VB-CABLE\VBCABLE_Setup_x64.exe"; WorkingDir: "{tmp}\VB-CABLE"; Tasks: vbcable; StatusMsg: "Finish VB-CABLE setup, then restart Windows before using microphone sharing."; Flags: waituntilterminated skipifsilent
+#endif
 Filename: "{app}\RoboMouse.App.exe"; Description: "Start RoboMouse"; Flags: nowait postinstall skipifsilent runasoriginaluser
 #endif
 

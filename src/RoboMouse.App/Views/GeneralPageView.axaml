@@ -32,8 +32,19 @@
         <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" Width="245"
                   AutomationProperties.Name="Microphone input" />
       </views:SettingCard>
-      <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap" IsVisible="{Binding IsReceiving}"
-                 Text="Install the RoboMouse Microphone driver on this PC, then select it in your calling app." />
+      <StackPanel IsVisible="{Binding IsReceiving}">
+        <views:SettingCard Classes="nested" Header="Use VB-CABLE"
+                           Description="Turn off only if you use the experimental RoboMouse driver.">
+          <ToggleSwitch IsChecked="{Binding UseVbCable}" />
+        </views:SettingCard>
+        <StackPanel IsVisible="{Binding UseVbCable}" Margin="4,6,0,0" Spacing="6">
+          <TextBlock Classes="caption" TextWrapping="Wrap"
+                     Text="RoboMouse sends audio to CABLE Input. Select CABLE Output as the microphone in your calling app. Restart Windows after installing VB-CABLE." />
+          <Button Content="Get or support VB-CABLE by VB-Audio" Command="{Binding OpenVbCableCommand}" />
+        </StackPanel>
+        <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap" IsVisible="{Binding !UseVbCable}"
+                   Text="Install the RoboMouse Microphone driver on this PC, then select it in your calling app." />
+      </StackPanel>
       <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap"
                  IsVisible="{Binding MicrophoneStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                  Text="{Binding MicrophoneStatus}" AutomationProperties.LiveSetting="Polite" />

@@ -1,16 +1,33 @@
 # Microphone sharing (experimental)
 
-Install this build on both PCs. The receiver needs the RoboMouse Microphone
-driver on Windows 11 x64 build 22621 or later. A test-signed driver requires a
-test PC already configured to trust it. The installer does not enable test
-signing or import certificates. A normal Windows installation may refuse it.
+## Receive through VB-CABLE
 
-1. Select the optional microphone driver task on the receiving PC only.
-2. Pair the PCs. Reopen Settings > General on both machines.
-3. On the receiver choose **Receive from** the sending PC and save.
-4. On the sender choose **Send to** the receiver, select a physical input and save.
-5. Select **RoboMouse Microphone** as the input in the receiving app. Check
-   the tray tooltip or General page for status. Select **Off** and save to stop.
+1. Install RoboMouse on both PCs. On the receiving PC only, select **Run VB-Audio
+   VB-CABLE setup** if VB-CABLE is not installed. In the second installer choose
+   **Install Driver** and restart Windows. If already installed, skip this step.
+   VB-CABLE is independent of RoboMouse and stays installed when you remove RoboMouse.
+2. Pair the PCs and reopen **Settings > General**. On the receiving PC select
+   **Receive from** the sending PC, turn on **Use VB-CABLE** and save. This is
+   the default for new receivers. Existing receiver settings keep their old driver.
+3. On the sender choose **Send to** the receiver, select a physical microphone
+   and save. Check the tray tooltip or General page for status.
+4. Choose **CABLE Output** as the microphone in the receiving app. Keep your
+   speakers or headset selected for playback. RoboMouse writes only to the
+   standard **CABLE Input** device. If it is missing, enable it in Windows
+   Sound settings and restore its default name. Select **Off** and save to stop.
+
+[VB-CABLE by VB-Audio](https://www.vb-cable.com/) is donationware. Contributions
+are welcome. The standard unmodified package can also be installed separately
+from [VB-Audio](https://vb-audio.com/Cable/). Check the
+[distribution terms](https://vb-audio.com/Services/licensing.htm) before
+deploying in an organization.
+
+To build the offline installer with Inno Setup 6 and .NET 10, run
+`pwsh -File packaging/Build-Installer.ps1 -Version 1.3.4 -WithVbCable`
+from the repository root. The build checks the SHA-256 of the official
+Pack46 archive. To build offline, put VBCABLE_Driver_Pack46.zip in the
+output directory first. The installer launches the vendor setup interactively
+only when selected. Silent installs skip it.
 
 The saved permission applies to one paired identity. Sharing continues when
 the pointer moves and resumes automatically on reconnect. Disabling RoboMouse,
@@ -21,11 +38,17 @@ optional messages. PCM uses about 0.8 Mbit/s over the existing encrypted
 connection. Input takes priority over queued audio. Large transfers and network
 stalls can still cause audible dropouts.
 
+## Alternative experimental RoboMouse driver
+
+Turn **Use VB-CABLE** off only to test the custom driver on a Windows 11 x64
+VM (build 22621 or later) configured to trust the test signature. Select
+**RoboMouse Microphone** in the calling app.
+
 Any interactive user with access to the KS filter can supply audio. Use one
 writer and a single test user in an isolated VM. Do not use this prototype for
 trusted calls. The standalone MicProbe below sends only local audio.
 
-## Build
+### Build the experimental driver
 
 Use an x64 VS 2022 Developer PowerShell with C++ tools, Windows SDK 10.0.26100.0,
 Git, Python 3.9+, PowerShell 7 and .NET 10. From the repository root run

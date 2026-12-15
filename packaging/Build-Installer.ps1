@@ -19,6 +19,9 @@
   themselves are signed after Compile.
 .PARAMETER Version
   Three-part version, the same one the app is built with.
+.PARAMETER WithVbCable
+  Bundle the standard VB-Audio VB-CABLE package as an optional interactive receiver setup.
+  Compile downloads the pinned archive when it is missing from the output directory.
 .PARAMETER MicrophoneDriver
   Optional signed driver package directory. Compile or All requires an x64 VS developer shell.
 .PARAMETER PackageName
@@ -37,6 +40,7 @@ param(
     [string]$PackageName = $env:STORE_PACKAGE_NAME,
     [string]$Publisher = $env:STORE_PUBLISHER,
     [string]$MicrophoneDriver,
+    [switch]$WithVbCable,
     [string]$Output = "artifacts"
 )
 
@@ -105,6 +109,20 @@ if ($MicrophoneDriver) {
     cl.exe /nologo /O2 /W4 /WX /EHsc /MT "/Fo$stageDir\MicrophoneSetup.obj" "/Fe$helper" "$PSScriptRoot\installer\MicrophoneSetup.cpp"
     if ($LASTEXITCODE) { throw "Microphone setup helper compilation failed" }
     $full += "/DMicrophoneDriver=$driver"
+}
+if ($WithVbCable) {
+    $archive = Join-Path $outDir "VBCABLE_Driver_Pack46.zip"
+    $expected = "BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90"
+    if (!(Test-Path -LiteralPath $archive)) {
+        $url = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip"
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile "$archive.tmp"
+        if ((Get-FileHash "$archive.tmp").Hash -ne $expected) { throw "Unexpected VB-CABLE download" }
+        Move-Item -LiteralPath "$archive.tmp" -Destination $archive
+    }
+    if ((Get-FileHash $archive).Hash -ne $expected) { throw "Unexpected VB-CABLE package at $archive" }
+    $cable = Join-Path $stageDir ("VB-CABLE-" + [guid]::NewGuid())
+    Expand-Archive -LiteralPath $archive -DestinationPath $cable
+    $full += "/DVbCableDir=$cable"
 }
 if ($family) { $full += "/DPackageFamily=$family" }
 & $iscc @full $script

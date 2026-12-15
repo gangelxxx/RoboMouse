@@ -67,7 +67,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _appState = appState ?? new AppState();
         Version = version;
 
-        General = new GeneralPageViewModel(settings);
+        General = new GeneralPageViewModel(settings, dialogs);
         Advanced = new AdvancedPageViewModel(settings, backend.DesktopServiceInstalled, backend.DesktopServiceState);
         Network = new NetworkPageViewModel(settings, dialogs, backend);
         Peers = new PeersPageViewModel(settings, backend, dialogs);
