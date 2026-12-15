@@ -37,6 +37,7 @@ public interface IAppBackend
     /// <summary>Writes the settings file. View models save through here so tests never touch the real file.</summary>
     void SaveSettings();
     string MicrophoneStatus => string.Empty;
+    internal IncomingAudioTest? IncomingTest => null;
 
     /// <summary>Applies the clipboard switches, size limit and each peer's "share clipboard" live.</summary>
     void ApplyClipboardSettings();
@@ -137,6 +138,8 @@ public sealed class ServiceBackend : IAppBackend
     public void SaveSettings() => _settings.Save();
 
     public string MicrophoneStatus { get; internal set; } = string.Empty;
+    internal IncomingAudioTest? IncomingTest { get; set; }
+    IncomingAudioTest? IAppBackend.IncomingTest => IncomingTest;
     public bool Enabled => _service.Enabled;
     public bool IsControllingRemote => _service.IsControllingRemote;
     public bool IsControlledByRemote => _service.IsControlledByRemote;

@@ -1,12 +1,62 @@
 using RoboMouse.App.Services;
 using RoboMouse.App.ViewModels;
 using RoboMouse.Core.Configuration;
+using RoboMouse.Core.Network.Protocol;
 using Xunit;
 
 namespace RoboMouse.App.Tests;
 
 public class MicrophoneTestTests
 {
+    private static (GeneralPageViewModel Page, MicrophoneSettings Route, IncomingAudioTest Test) Receiver()
+    {
+        var peer = new PeerConfig { IdentityKey = "paired" };
+        var route = new MicrophoneSettings(peer.Id, peer.IdentityKey, true, "") { UseVbCable = true };
+        var settings = new AppSettings { Peers = [peer], Microphone = route };
+        var test = new IncomingAudioTest();
+        return (new GeneralPageViewModel(settings) { IncomingTest = test }, route, test);
+    }
+
+    [Theory]
+    [InlineData(0, "silent")]
+    [InlineData(42, "Incoming signal detected")]
+    public async Task IncomingTest_OnlyReportsAudioFromSavedPeer(byte sample, string expected)
+    {
+        var (page, route, test) = Receiver();
+        var recording = page.TestIncomingCommand.ExecuteAsync(null);
+        var frame = new byte[MicrophoneAudioMessage.Size];
+        Array.Fill(frame, (byte)99);
+        test.Observe(route with { IdentityKey = "other" }, frame);
+        Array.Fill(frame, sample);
+        for (int i = 0; i < MicrophoneTest.ClipBytes / frame.Length; i++)
+            test.Observe(route, frame);
+        await recording;
+        Assert.True(page.HasRecording);
+        Assert.Contains(expected, page.TestStatus);
+    }
+
+    [Fact]
+    public async Task ChangingCable_CancelsIncomingTestAndRequiresSave()
+    {
+        var (page, _, _) = Receiver();
+        var recording = page.TestIncomingCommand.ExecuteAsync(null);
+        Assert.True(page.Testing);
+        page.SelectedCable = "CABLE-A Input";
+        await recording;
+        Assert.False(page.HasRecording);
+        await page.TestIncomingCommand.ExecuteAsync(null);
+        Assert.Contains("Save Receive", page.TestStatus);
+    }
+
+    [Fact]
+    public async Task IncomingTest_WithoutPacketsReportsConnectionProblem()
+    {
+        var (page, _, _) = Receiver();
+        await page.TestIncomingCommand.ExecuteAsync(null);
+        Assert.False(page.HasRecording);
+        Assert.Contains("No audio packets", page.TestStatus);
+    }
+
     [Theory]
     [InlineData("CABLE Input", "CABLE Output", 1)]
     [InlineData("CABLE In 16ch", "CABLE Output", 2)]

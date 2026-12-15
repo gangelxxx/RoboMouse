@@ -16,6 +16,7 @@ internal sealed class MicrophoneRelay : IDisposable
     private readonly RoboMouseService _service;
     private readonly Action<string> _report;
     private string _status = string.Empty;
+    internal IncomingAudioTest IncomingTest { get; } = new();
 
     public MicrophoneRelay(AppSettings settings, RoboMouseService service, Action<string> report)
     {
@@ -109,6 +110,7 @@ internal sealed class MicrophoneRelay : IDisposable
                 }
                 if (audio.Reader.TryRead(out var samples))
                 {
+                    IncomingTest.Observe(route, samples);
                     if (cable != null)
                         cable.Write(samples);
                     else

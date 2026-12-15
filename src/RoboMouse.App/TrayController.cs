@@ -141,6 +141,7 @@ public sealed class TrayController : IDisposable
             _backend.MicrophoneStatus = status;
             UpdateStatus();
         }));
+        _backend.IncomingTest = _microphone.IncomingTest;
         UpdateStatus();
         ShowNetworkErrors();
         ShowSettingsLoadNotice();

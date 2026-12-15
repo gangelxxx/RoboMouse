@@ -8,6 +8,7 @@ public sealed partial class GeneralPageViewModel
 {
     private CancellationTokenSource? _operation;
     private byte[]? _clip;
+    internal IncomingAudioTest? IncomingTest { get; init; }
     internal Func<string, bool, IProgress<int>, CancellationToken, Task<byte[]>> RecordAudio { get; init; } =
         MicrophoneTest.RecordAsync;
     [ObservableProperty] private List<string> _cables = [];
@@ -24,8 +25,10 @@ public sealed partial class GeneralPageViewModel
     public string TestSource => IsReceiving
         ? (UseVbCable ? CableOutput : "RoboMouse")
         : SelectedInput ?? "";
+    public string TestTitle => IsReceiving ? "Received audio test" : "Microphone test";
+    public string RecordLabel => IsReceiving ? $"Test {TestSource}" : "Record 5 s";
     public string TestHint => IsReceiving
-        ? $"Records {TestSource} on this PC. Save both PCs’ settings before testing a remote voice."
+        ? $"Speak on the sending PC. Record 5 seconds of incoming audio or check what apps hear on {TestSource}."
         : "Speak into the selected microphone. The test clip stays in memory on this PC.";
 
     partial void OnSelectedRouteChanged(Route? value) => ClearTest();
@@ -81,6 +84,8 @@ public sealed partial class GeneralPageViewModel
         Level = 0;
         TestStatus = "";
         OnPropertyChanged(nameof(TestSource));
+        OnPropertyChanged(nameof(TestTitle));
+        OnPropertyChanged(nameof(RecordLabel));
         OnPropertyChanged(nameof(TestHint));
     }
 
@@ -91,16 +96,19 @@ public sealed partial class GeneralPageViewModel
     private Task RecordTestAsync() => RunTestAsync(false);
 
     [RelayCommand]
+    private Task TestIncomingAsync() => RunTestAsync(false, incoming: true);
+
+    [RelayCommand]
     private Task PlayTestAsync() => RunTestAsync(true);
 
-    private async Task RunTestAsync(bool play)
+    private async Task RunTestAsync(bool play, bool incoming = false)
     {
         if (Testing)
             return;
 
         if (!play)
             ClearTest();
-        var source = TestSource;
+        var source = incoming ? "incoming audio" : TestSource;
         var receiver = IsReceiving;
         var monitor = SelectedMonitor;
         var clip = _clip;
@@ -129,7 +137,13 @@ public sealed partial class GeneralPageViewModel
                     TestStatus = "Select a microphone first.";
                     return;
                 }
-                if (receiver && UseVbCable)
+                var route = GetMicrophoneSettings();
+                if (incoming && (route is not { Receive: true } || route != _savedMicrophone || IncomingTest == null))
+                {
+                    TestStatus = "Save Receive on this PC and Send on the other PC, then reopen General.";
+                    return;
+                }
+                if (!incoming && receiver && UseVbCable)
                     VbCableOutput.FindDevice(VbCableOutput.Devices(), SelectedCable ?? VbCableOutput.Standard);
                 TestStatus = $"Recording {source} for {MicrophoneTest.Seconds} seconds…";
                 var progress = new Progress<int>(peak =>
@@ -137,13 +151,20 @@ public sealed partial class GeneralPageViewModel
                     if (_operation == operation && !token.IsCancellationRequested)
                         Level = Math.Clamp(100 + 40 * Math.Log10(Math.Max(1, peak) / 32768.0), 0, 100);
                 });
-                var recorded = await Task.Run(() => RecordAudio(source, receiver, progress, token), token);
+                var recorded = incoming
+                    ? await IncomingTest!.RecordAsync(route!, progress, token)
+                    : await Task.Run(() => RecordAudio(source, receiver, progress, token), token);
                 token.ThrowIfCancellationRequested();
                 _clip = recorded;
                 HasRecording = true;
-                TestStatus = MicrophoneTest.Peak(recorded) < 32
-                    ? "No signal detected. Check the input, mute and sharing settings."
-                    : "Clip ready. Use headphones to avoid feedback.";
+                bool silent = MicrophoneTest.Peak(recorded) < 32;
+                TestStatus = (incoming, silent) switch
+                {
+                    (true, true) => "Audio packets received, but the signal is silent. Check the sending microphone and mute.",
+                    (true, false) => $"Incoming signal detected. Play the clip or test {TestSource} next.",
+                    (_, true) => $"No signal on {source}. Check the input, mute and sharing settings.",
+                    _ => $"Clip ready from {source}. Use headphones to avoid feedback."
+                };
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

@@ -7,6 +7,7 @@ internal static class MicrophoneTest
 {
     public const int Seconds = 5;
     private static WaveFormat Format => new(48000, 16, 1);
+    internal static int ClipBytes => Seconds * Format.AverageBytesPerSecond;
 
     internal static int Peak(ReadOnlySpan<byte> pcm)
     {
@@ -36,7 +37,7 @@ internal static class MicrophoneTest
         token.ThrowIfCancellationRequested();
         int index = FindInput(MicrophoneRelay.Inputs(receiver), name, receiver);
         using var input = new WaveIn { DeviceNumber = index, WaveFormat = Format, BufferMilliseconds = 50 };
-        var clip = new byte[Seconds * Format.AverageBytesPerSecond];
+        var clip = new byte[ClipBytes];
         int used = 0;
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         input.DataAvailable += (_, e) =>

@@ -22,6 +22,7 @@ public sealed partial class GeneralPageViewModel : PageViewModel
     }
 
     private readonly IDialogService? _dialogs;
+    private readonly MicrophoneSettings? _savedMicrophone;
     [ObservableProperty] private bool _useVbCable;
 
     [RelayCommand]
@@ -88,6 +89,7 @@ public sealed partial class GeneralPageViewModel : PageViewModel
             Routes.Add(new($"Receive from {name}", peer.Id, peer.IdentityKey, true));
         }
         var saved = settings.Microphone;
+        _savedMicrophone = saved;
         _selectedRoute = Routes.FirstOrDefault(r => saved != null &&
             saved.Matches(r.Id, r.Key) && saved.Receive == r.Receive) ?? Routes[0];
         _selectedInput = saved is { Receive: false } ? saved.Input : settings.PreferredMicrophone;

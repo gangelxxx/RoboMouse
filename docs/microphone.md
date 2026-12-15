@@ -22,9 +22,16 @@
 In Settings > General, select a source under **Microphone to share** and press
 **Record 5 s**. The level moves as you speak. You can test a local microphone
 even with sharing off. For a remote test, save both PCs’ sharing settings first,
-then reopen General on the receiver. The test records from the selected virtual
-microphone, including any other audio routed there. It does not change live
-sharing or transmit the clip.
+then reopen General on the receiver. Speak into the sending microphone during
+each five-second test under **Received audio test**.
+
+1. **Test incoming audio** records the selected PC’s stream before playback.
+   If packets arrive silently, check the sending microphone and mute settings.
+2. **Test CABLE Output** records the virtual microphone used by calling apps,
+   including other audio routed there. The button follows the selected device.
+   If only this test is silent, check the cable selection and Windows levels.
+
+Each test replaces the previous clip without changing live sharing or sending the clip.
 
 Choose headphones or speakers and press **Play**. Use **Stop** to cancel a
 recording or playback. **Clear**, switching sources, refreshing devices, leaving
