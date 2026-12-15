@@ -13,8 +13,8 @@ internal static class Program
         {
             if (args is ["list"])
             {
-                for (int i = 0; i < WaveInEvent.DeviceCount; i++)
-                    Console.WriteLine($"{i}  {WaveInEvent.GetCapabilities(i).ProductName}");
+                for (int i = 0; i < WaveIn.DeviceCount; i++)
+                    Console.WriteLine($"{i}  {WaveIn.GetCapabilities(i).ProductName}");
                 return 0;
             }
 
@@ -38,7 +38,7 @@ internal static class Program
             }
 
             if (args is ["mic", var number] && int.TryParse(number, out int index)
-                && index >= 0 && index < WaveInEvent.DeviceCount)
+                && index >= 0 && index < WaveIn.DeviceCount)
             {
                 using var device = Microphone.Open();
                 Relay(device, index);
@@ -57,11 +57,11 @@ internal static class Program
 
     private static void Relay(SafeFileHandle device, int index)
     {
-        string name = WaveInEvent.GetCapabilities(index).ProductName;
+        string name = WaveIn.GetCapabilities(index).ProductName;
         if (name.Contains("RoboMouse", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Select a physical microphone.");
 
-        using var input = new WaveInEvent
+        using var input = new WaveIn
         {
             DeviceNumber = index,
             WaveFormat = new WaveFormat(48000, 16, 1),

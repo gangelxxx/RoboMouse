@@ -30,9 +30,9 @@ internal sealed class MicrophoneRelay : IDisposable
         if (!OperatingSystem.IsWindows())
             yield break;
 
-        for (int i = 0; i < WaveInEvent.DeviceCount; i++)
+        for (int i = 0; i < WaveIn.DeviceCount; i++)
         {
-            var name = WaveInEvent.GetCapabilities(i).ProductName;
+            var name = WaveIn.GetCapabilities(i).ProductName;
             if (includeVirtual || (!name.Contains("RoboMouse", StringComparison.OrdinalIgnoreCase) &&
                 !name.StartsWith("CABLE", StringComparison.OrdinalIgnoreCase)))
                 yield return (i, name);
@@ -148,7 +148,7 @@ internal sealed class MicrophoneRelay : IDisposable
             var matches = Inputs().Where(d => d.Name == name).ToArray();
             if (matches.Length != 1)
                 throw new IOException("Select a unique physical input in General.");
-            using var input = new WaveInEvent
+            using var input = new WaveIn
             {
                 DeviceNumber = matches[0].Index,
                 WaveFormat = new WaveFormat(48000, 16, 1),

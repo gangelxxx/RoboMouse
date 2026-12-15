@@ -35,7 +35,7 @@ internal static class MicrophoneTest
     {
         token.ThrowIfCancellationRequested();
         int index = FindInput(MicrophoneRelay.Inputs(receiver), name, receiver);
-        using var input = new WaveInEvent { DeviceNumber = index, WaveFormat = Format, BufferMilliseconds = 50 };
+        using var input = new WaveIn { DeviceNumber = index, WaveFormat = Format, BufferMilliseconds = 50 };
         var clip = new byte[Seconds * Format.AverageBytesPerSecond];
         int used = 0;
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -78,7 +78,7 @@ internal static class MicrophoneTest
         }
 
         using var stream = new RawSourceWaveStream(new MemoryStream(clip, false), Format);
-        using var player = new WaveOutEvent { DeviceNumber = FindMonitor(), DesiredLatency = 100 };
+        using var player = new WaveOut { DeviceNumber = FindMonitor(), BufferMilliseconds = 50, NumberOfBuffers = 2 };
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         player.PlaybackStopped += (_, e) =>
         {

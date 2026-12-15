@@ -1,14 +1,12 @@
-using System.Runtime.InteropServices;
 using NAudio;
 using NAudio.Wave;
-using RoboMouse.Core.Network.Protocol;
 
 namespace RoboMouse.App.Services;
 
 /// <summary>Plays incoming speech only to the selected VB-CABLE playback endpoint.</summary>
 internal sealed class VbCableOutput : IDisposable
 {
-    private readonly WaveOutEvent _player;
+    private readonly WaveOut _player;
     private readonly BufferedWaveProvider _buffer = CreateBuffer();
 
     internal const string Standard = "CABLE Input";
@@ -20,7 +18,7 @@ internal sealed class VbCableOutput : IDisposable
     {
         _name = name;
         int index = FindDevice(Devices(), name);
-        _player = new WaveOutEvent { DeviceNumber = index, DesiredLatency = 40, NumberOfBuffers = 4 };
+        _player = new WaveOut { DeviceNumber = index, BufferMilliseconds = 10, NumberOfBuffers = 4 };
         try
         {
             _player.Init(_buffer);
@@ -41,12 +39,20 @@ internal sealed class VbCableOutput : IDisposable
     {
         if (!OperatingSystem.IsWindows())
             yield break;
-        int count = WaveInterop.waveOutGetNumDevs();
+        int count = WaveOut.DeviceCount;
         for (int i = 0; i < count; i++)
         {
             // Keep holes in the list so that a failed query never shifts a device index.
-            var result = WaveInterop.waveOutGetDevCaps(i, out var caps, Marshal.SizeOf<WaveOutCapabilities>());
-            yield return result == MmResult.NoError ? caps.ProductName : string.Empty;
+            string name;
+            try
+            {
+                name = WaveOut.GetCapabilities(i).ProductName;
+            }
+            catch (MmException)
+            {
+                name = string.Empty;
+            }
+            yield return name;
         }
     }
 
@@ -80,11 +86,8 @@ internal sealed class VbCableOutput : IDisposable
             $"{selected} is missing. Check the selected VB-CABLE device in General.");
     }
 
-    internal static BufferedWaveProvider CreateBuffer() => new(new WaveFormat(48000, 16, 1))
-    {
-        BufferLength = 6 * MicrophoneAudioMessage.Size,
-        ReadFully = true
-    };
+    internal static BufferedWaveProvider CreateBuffer() =>
+        new(new WaveFormat(48000, 16, 1), TimeSpan.FromMilliseconds(60)) { ReadFully = true };
 
     internal static void Append(BufferedWaveProvider buffer, byte[] samples)
     {

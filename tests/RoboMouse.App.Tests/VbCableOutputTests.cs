@@ -9,6 +9,19 @@ namespace RoboMouse.App.Tests;
 public class VbCableOutputTests
 {
     [Fact]
+    public async Task CableCapture_ReusesWinMmBuffersForFullClip()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows() &&
+            Environment.GetEnvironmentVariable("ROBOMOUSE_TEST_VBCABLE") == "1",
+            "Requires an idle VB-CABLE and explicit opt-in.");
+
+        using var cable = new VbCableOutput();
+        var clip = await MicrophoneTest.RecordAsync("CABLE Output", true, new Progress<int>(), TestContext.Current.CancellationToken);
+        cable.CheckPlayback();
+        Assert.Equal(48000 * sizeof(short) * MicrophoneTest.Seconds, clip.Length);
+    }
+
+    [Fact]
     public void DeviceSelection_PreservesIndexesAndRecognizesWinMmTruncation()
     {
         string[] devices = ["Speakers", "", "CABLE In 16 Ch (VB-Audio Virtual", "CABLE Input (VB-Audio Virtual C"];
@@ -40,7 +53,7 @@ public class VbCableOutputTests
 
         var output = new byte[packet.Length * 2];
         Array.Fill(output, (byte)1);
-        Assert.Equal(output.Length, buffer.Read(output, 0, output.Length));
+        Assert.Equal(output.Length, buffer.Read(output));
         Assert.Equal(packet, output[..packet.Length]);
         Assert.Equal(new byte[packet.Length], output[packet.Length..]);
     }
