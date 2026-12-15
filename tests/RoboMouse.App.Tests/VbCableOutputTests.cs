@@ -38,25 +38,58 @@ public class VbCableOutputTests
     }
 
     [Fact]
-    public void Playback_EmitsSilenceOnUnderflowAndDropsStaleSpeechOnOverflow()
+    public void Playback_BurstsOfSixPacketsStayContinuousAfterPreRoll()
     {
-        var buffer = VbCableOutput.CreateBuffer();
+        var buffer = new CablePlaybackBuffer();
         Assert.Equal(48000, buffer.WaveFormat.SampleRate);
         Assert.Equal(16, buffer.WaveFormat.BitsPerSample);
         Assert.Equal(1, buffer.WaveFormat.Channels);
-        var packet = new byte[MicrophoneAudioMessage.Size];
-        Array.Fill(packet, (byte)7);
-        for (int i = 0; i < 6; i++)
-            VbCableOutput.Append(buffer, packet);
-        Array.Fill(packet, (byte)42);
-        VbCableOutput.Append(buffer, packet);
-
-        var output = new byte[packet.Length * 2];
-        Array.Fill(output, (byte)1);
-        Assert.Equal(output.Length, buffer.Read(output));
-        Assert.Equal(packet, output[..packet.Length]);
-        Assert.Equal(new byte[packet.Length], output[packet.Length..]);
+        var output = new byte[MicrophoneAudioMessage.Size];
+        for (int tick = 0; tick < 120; tick++)
+        {
+            if (tick % 6 == 0)
+                for (int i = 1; i <= 6; i++)
+                    buffer.Write(Packet(tick + i));
+            Assert.Equal(output.Length, buffer.Read(output));
+            Assert.Equal(Packet(Math.Max(0, tick - 5)), output);
+        }
     }
+
+    [Fact]
+    public void Playback_OverflowDropsOnlyOldestPacketAndPreservesPartialReads()
+    {
+        var buffer = new CablePlaybackBuffer();
+        for (int i = 1; i <= CablePlaybackBuffer.Capacity + 1; i++)
+            buffer.Write(Packet(i));
+        var output = new byte[2 * MicrophoneAudioMessage.Size];
+        buffer.Read(output.AsSpan(0, 128));
+        buffer.Read(output.AsSpan(128));
+        Assert.Equal(Packet(2), output[..MicrophoneAudioMessage.Size]);
+        Assert.Equal(Packet(3), output[MicrophoneAudioMessage.Size..]);
+    }
+
+    [Fact]
+    public void Playback_ShortBurstDrainsAndRebuffersAfterUnderflow()
+    {
+        var buffer = new CablePlaybackBuffer();
+        var output = Packet(99);
+        for (int burst = 1; burst <= 2; burst++)
+        {
+            buffer.Write(Packet(burst));
+            for (int i = 0; i < CablePlaybackBuffer.PreRoll; i++)
+            {
+                buffer.Read(output);
+                Assert.Equal(Packet(0), output);
+            }
+            buffer.Read(output);
+            Assert.Equal(Packet(burst), output);
+            buffer.Read(output);
+            Assert.Equal(Packet(0), output);
+        }
+    }
+
+    private static byte[] Packet(int value) =>
+        Enumerable.Repeat((byte)value, MicrophoneAudioMessage.Size).ToArray();
 
     [Fact]
     public void SavedCableChoice_SurvivesSettingsReload()

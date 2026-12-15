@@ -7,7 +7,7 @@ namespace RoboMouse.App.Services;
 internal sealed class VbCableOutput : IDisposable
 {
     private readonly WaveOut _player;
-    private readonly BufferedWaveProvider _buffer = CreateBuffer();
+    private readonly CablePlaybackBuffer _buffer = new();
 
     internal const string Standard = "CABLE Input";
     internal const string Multichannel = "CABLE In 16ch";
@@ -18,7 +18,7 @@ internal sealed class VbCableOutput : IDisposable
     {
         _name = name;
         int index = FindDevice(Devices(), name);
-        _player = new WaveOut { DeviceNumber = index, BufferMilliseconds = 10, NumberOfBuffers = 4 };
+        _player = new WaveOut { DeviceNumber = index, BufferMilliseconds = 10, NumberOfBuffers = 6 };
         try
         {
             _player.Init(_buffer);
@@ -86,17 +86,6 @@ internal sealed class VbCableOutput : IDisposable
             $"{selected} is missing. Check the selected VB-CABLE device in General.");
     }
 
-    internal static BufferedWaveProvider CreateBuffer() =>
-        new(new WaveFormat(48000, 16, 1), TimeSpan.FromMilliseconds(60)) { ReadFully = true };
-
-    internal static void Append(BufferedWaveProvider buffer, byte[] samples)
-    {
-        // Recover from a stalled player without replaying old speech.
-        if (buffer.BufferedBytes + samples.Length > buffer.BufferLength)
-            buffer.ClearBuffer();
-        buffer.AddSamples(samples, 0, samples.Length);
-    }
-
     public void CheckPlayback()
     {
         if (_player.PlaybackState != PlaybackState.Playing ||
@@ -104,7 +93,7 @@ internal sealed class VbCableOutput : IDisposable
             throw new IOException("VB-CABLE playback stopped. Check the selected cable.");
     }
 
-    public void Write(byte[] samples) => Append(_buffer, samples);
+    public void Write(byte[] samples) => _buffer.Write(samples);
 
     public void Dispose() => _player.Dispose();
 }

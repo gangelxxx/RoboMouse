@@ -84,7 +84,7 @@ internal sealed class MicrophoneRelay : IDisposable
     {
         using var cable = route.UseVbCable ? new VbCableOutput(route.CableInput) : null;
         using var device = route.UseVbCable ? null : Microphone.Open();
-        var audio = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(6)
+        var audio = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(cable != null ? CablePlaybackBuffer.Capacity : 6)
         {
             FullMode = BoundedChannelFullMode.DropOldest
         });

@@ -17,6 +17,11 @@
    Keep your speakers or headset selected for playback. Use **Refresh devices**
    after plugging in hardware. Select **Off** and save to stop sharing.
 
+The receiver buffers up to 70 ms of incoming speech before starting VB-CABLE
+playback or recovering from an interruption. This smooths out uneven packet
+arrival. The playback queue holds up to 160 ms and drops the oldest packet
+when full. The incoming audio test samples the stream before this buffer.
+
 ### Test the microphone
 
 In Settings > General, select a source under **Microphone to share** and press
