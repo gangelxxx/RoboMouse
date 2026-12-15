@@ -17,12 +17,13 @@ public sealed class OutboundQueue
     private readonly Queue<ProtocolMessage> _urgent = new();
     private readonly Queue<ProtocolMessage> _queue = new();
     private readonly Queue<ProtocolMessage> _bulk = new();
+    private readonly Queue<MicrophoneAudioMessage> _audio = new();
     private ProtocolMessage? _tail;
 
     /// <summary>Number of messages waiting.</summary>
     public int Count
     {
-        get { lock (_lock) return _urgent.Count + _queue.Count + _bulk.Count; }
+        get { lock (_lock) return _urgent.Count + _queue.Count + _bulk.Count + _audio.Count; }
     }
 
     /// <summary>Adds a message, merging it into the previous one when both are pure motion.</summary>
@@ -33,6 +34,15 @@ public sealed class OutboundQueue
             if (message is PingMessage or PongMessage)
             {
                 _urgent.Enqueue(message);
+                return;
+            }
+
+            if (message is MicrophoneAudioMessage audio)
+            {
+                // Bound latency on a stalled connection. Input always drains first.
+                if (_audio.Count >= 6)
+                    _audio.Dequeue();
+                _audio.Enqueue(audio);
                 return;
             }
 
@@ -66,6 +76,8 @@ public sealed class OutboundQueue
                 into.Add(_urgent.Dequeue());
             while (_queue.Count > 0)
                 into.Add(_queue.Dequeue());
+            while (_audio.Count > 0)
+                into.Add(_audio.Dequeue());
             if (_bulk.Count > 0)
                 into.Add(_bulk.Dequeue());
             _tail = null;

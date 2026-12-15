@@ -19,6 +19,8 @@
   themselves are signed after Compile.
 .PARAMETER Version
   Three-part version, the same one the app is built with.
+.PARAMETER MicrophoneDriver
+  Optional signed driver package directory. Compile or All requires an x64 VS developer shell.
 .PARAMETER PackageName
   Identity Name from Partner Center (defaults to $env:STORE_PACKAGE_NAME).
 .PARAMETER Publisher
@@ -34,6 +36,7 @@ param(
     [string]$Version = "1.0.0",
     [string]$PackageName = $env:STORE_PACKAGE_NAME,
     [string]$Publisher = $env:STORE_PUBLISHER,
+    [string]$MicrophoneDriver,
     [string]$Output = "artifacts"
 )
 
@@ -88,6 +91,21 @@ $script = Join-Path $PSScriptRoot "installer\RoboMouse.iss"
 
 Write-Host "Compiling RoboMouse-Setup-$Version.exe..."
 $full = $common
+if ($MicrophoneDriver) {
+    $driver = (Resolve-Path $MicrophoneDriver).Path
+    foreach ($ext in 'inf', 'cat', 'sys') {
+        if (!(Test-Path -LiteralPath "$driver\RoboMouseMic.$ext" -PathType Leaf)) {
+            throw "Missing RoboMouseMic.$ext in $driver"
+        }
+    }
+    if (!(Get-AuthenticodeSignature "$driver\RoboMouseMic.cat").SignerCertificate) {
+        throw "The microphone driver catalog must be signed."
+    }
+    $helper = Join-Path $stageDir "MicrophoneSetup.exe"
+    cl.exe /nologo /O2 /W4 /WX /EHsc /MT "/Fo$stageDir\MicrophoneSetup.obj" "/Fe$helper" "$PSScriptRoot\installer\MicrophoneSetup.cpp"
+    if ($LASTEXITCODE) { throw "Microphone setup helper compilation failed" }
+    $full += "/DMicrophoneDriver=$driver"
+}
 if ($family) { $full += "/DPackageFamily=$family" }
 & $iscc @full $script
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed for the full installer" }

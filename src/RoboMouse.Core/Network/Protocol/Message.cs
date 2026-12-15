@@ -149,6 +149,9 @@ public abstract class Message
             MessageType.FileRequest => FileRequestMessage.DeserializePayload(payload),
             MessageType.FileChunk => FileChunkMessage.DeserializePayload(payload),
             MessageType.ClipboardChunk => ClipboardChunkMessage.DeserializePayload(payload),
+            MessageType.MicrophoneReady when payload.IsEmpty => new MicrophoneReadyMessage(),
+            MessageType.MicrophoneAudio when payload.Length == MicrophoneAudioMessage.Size =>
+                new MicrophoneAudioMessage(payload.ToArray()),
             MessageType.Ping => new PingMessage(),
             MessageType.Pong => new PongMessage(),
             MessageType.Disconnect => new DisconnectMessage(),

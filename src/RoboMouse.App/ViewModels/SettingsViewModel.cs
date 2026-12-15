@@ -150,6 +150,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         Peers.Refresh();
         Network.Refresh();
+        General.MicrophoneStatus = _backend.MicrophoneStatus;
 
         // A peer's monitors or this PC's changed: redraw the layout, keeping unsaved moves.
         var screens = _backend.ScreensVersion;
@@ -206,6 +207,13 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        if (General.IsSending && string.IsNullOrWhiteSpace(General.SelectedInput))
+        {
+            ShowPage(SettingsPage.General);
+            await _dialogs.WarnAsync("Select a microphone or turn microphone sharing off.");
+            return;
+        }
+
         if (General.HasErrors)
         {
             ShowPage(SettingsPage.General);
@@ -237,6 +245,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.LockCursorHotkey = Advanced.LockCursorHotkey.Trim();
         _settings.LockAllHotkey = Advanced.LockAllHotkey.Trim();
         Advanced.SaveCrossing(_settings.Crossing);
+        var microphone = General.GetMicrophoneSettings();
+        _settings.Microphone = microphone != null && _settings.Peers.Any(p => microphone.Matches(p.Id, p.IdentityKey))
+            ? microphone : null;
         General.SaveClipboard(_settings.Clipboard);
         Advanced.SaveClipboard(_settings.Clipboard);
         _settings.EdgeHighlight = Advanced.SelectedHighlight.Style;

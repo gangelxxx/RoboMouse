@@ -74,6 +74,12 @@ internal static class Program
                 window.ViewModel.SelectedPage = page;
                 Capture(window, Path.Combine(outDir, $"settings-{page.Title.ToLowerInvariant()}{suffix}.png"));
             }
+            window.ViewModel.ShowPage(SettingsPage.General);
+            var general = window.ViewModel.General;
+            general.SelectedRoute = general.Routes.First(route => route.Receive);
+            Capture(window, Path.Combine(outDir, $"settings-microphone{suffix}.png"));
+            general.SelectedRoute = general.Routes[0];
+
             // The layout page again with a second, smaller monitor that has been made the main display.
             backend.LocalLayoutSource = () => new MonitorLayout(new[]
             {

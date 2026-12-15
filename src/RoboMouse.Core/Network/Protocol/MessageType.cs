@@ -65,6 +65,9 @@ public enum MessageType : byte
     /// <summary>One piece of clipboard content too big to send in one message (protocol 5).</summary>
     ClipboardChunk = 0x36,
 
+    MicrophoneReady = 0x37,
+    MicrophoneAudio = 0x38,
+
     /// <summary>Keep-alive ping.</summary>
     Ping = 0x40,
 

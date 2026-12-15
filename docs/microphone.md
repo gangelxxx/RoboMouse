@@ -1,10 +1,29 @@
-# Local microphone prototype
+# Microphone sharing (experimental)
 
-This is an experimental capture-only WaveRT driver for Windows 11 x64 (build 22621
-or later) and a standalone .NET 10 writer. The desktop app, network protocol and
-release installers do not include it. No audio leaves the PC. Any interactive
-user with access to the KS filter can supply audio. Use one writer and a single
-test user in an isolated VM. Do not use this prototype for trusted calls.
+Install this build on both PCs. The receiver needs the RoboMouse Microphone
+driver on Windows 11 x64 build 22621 or later. A test-signed driver requires a
+test PC already configured to trust it. The installer does not enable test
+signing or import certificates. A normal Windows installation may refuse it.
+
+1. Select the optional microphone driver task on the receiving PC only.
+2. Pair the PCs. Reopen Settings > General on both machines.
+3. On the receiver choose **Receive from** the sending PC and save.
+4. On the sender choose **Send to** the receiver, select a physical input and save.
+5. Select **RoboMouse Microphone** as the input in the receiving app. Check
+   the tray tooltip or General page for status. Select **Off** and save to stop.
+
+The saved permission applies to one paired identity. Sharing continues when
+the pointer moves and resumes automatically on reconnect. Disabling RoboMouse,
+locking the session or losing the receiving peer pauses sharing. The receiver
+announces readiness every 500 ms while the virtual device is open. The sender
+stops after 1.5 seconds without readiness. Older protocol 6 peers ignore these
+optional messages. PCM uses about 0.8 Mbit/s over the existing encrypted
+connection. Input takes priority over queued audio. Large transfers and network
+stalls can still cause audible dropouts.
+
+Any interactive user with access to the KS filter can supply audio. Use one
+writer and a single test user in an isolated VM. Do not use this prototype for
+trusted calls. The standalone MicProbe below sends only local audio.
 
 ## Build
 
@@ -37,7 +56,19 @@ signtool sign /fd SHA256 /sha1 $env:TestThumbprint bin/RoboMouseMic.sys
 signtool sign /fd SHA256 /sha1 $env:TestThumbprint bin/RoboMouseMic.cat
 ~~~
 
-Copy the signed package and the WDK x64 DevCon tool to the VM. From an elevated
+To bundle the signed package in the full installer, run this from the repository
+root in the x64 developer shell with Inno Setup 6 available.
+
+~~~powershell
+pwsh -File packaging/Build-Installer.ps1 -Version 1.3.3 -MicrophoneDriver ./src/RoboMouse.Audio.Driver/bin
+~~~
+
+The optional task registers a root device and the uninstaller removes that
+device. Windows can retain the driver package in the Driver Store. The default
+build without the parameter omits the driver.
+
+For manual testing without the installer, copy the signed package and the WDK
+x64 DevCon tool to the VM. From an elevated
 shell in the package directory run the following once to create the root device.
 
 ~~~powershell

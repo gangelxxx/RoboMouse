@@ -74,7 +74,19 @@ WizardStyle=modern
 DisableDirPage=yes
 CloseApplications=no
 
+#ifdef MicrophoneDriver
+[Tasks]
+Name: "microphone"; Description: "Install the experimental RoboMouse Microphone driver (receiving PC only, requires a trusted driver signature)"; Flags: unchecked; MinVersion: 10.0.22621; Check: IsX64
+#endif
+
 [Files]
+#ifdef MicrophoneDriver
+Source: "{#MicrophoneDriver}\RoboMouseMic.sys"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
+Source: "{#MicrophoneDriver}\RoboMouseMic.inf"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
+Source: "{#MicrophoneDriver}\RoboMouseMic.cat"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
+Source: "{#StageDir}\MicrophoneSetup.exe"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
+Source: "..\..\src\RoboMouse.Audio.Driver\SysVad-LICENSE.txt"; DestDir: "{app}\Microphone"; Tasks: microphone; Flags: ignoreversion
+#endif
 #ifndef ServiceOnly
 Source: "{#StageDir}\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 #else
@@ -85,6 +97,10 @@ Source: "..\..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\service\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 #ifndef ServiceOnly
+#ifdef MicrophoneDriver
+[UninstallRun]
+Filename: "{app}\Microphone\MicrophoneSetup.exe"; Parameters: "remove"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RemoveRoboMouseMic"
+#endif
 [Icons]
 Name: "{group}\RoboMouse"; Filename: "{app}\RoboMouse.App.exe"
 
@@ -395,6 +411,22 @@ begin
   StopProcesses;
 end;
 
+#ifdef MicrophoneDriver
+procedure InstallMicrophone;
+var
+  Code: Integer;
+begin
+  if not WizardIsTaskSelected('microphone') then Exit;
+  if not Exec(ExpandConstant('{app}\Microphone\MicrophoneSetup.exe'), 'install', '',
+              SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
+  Log(Format('Microphone setup returned %d', [Code]));
+  if Code = 3010 then
+    SuppressibleMsgBox('Restart Windows to finish installing the microphone.', mbInformation, MB_OK, IDOK)
+  else if Code <> 0 then
+    SuppressibleMsgBox(Format('RoboMouse is installed. Windows could not install the optional microphone driver (code %d). Check that this PC trusts the driver signature. Mouse and keyboard sharing are available.', [Code]), mbError, MB_OK, IDOK);
+end;
+#endif
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
@@ -409,6 +441,9 @@ begin
     RegisterEventSource;
 #ifndef ServiceOnly
     AddFirewallRules;
+#ifdef MicrophoneDriver
+    InstallMicrophone;
+#endif
 #endif
     if ServiceWasRunning then
       Sc('start {#ServiceName}');

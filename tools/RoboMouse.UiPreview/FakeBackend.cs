@@ -94,7 +94,7 @@ internal sealed class FakeBackend : IAppBackend
             // Its two monitors are split up: the big one left of this PC, the small one right of it.
             new PeerConfig
             {
-                Id = "laptop", Name = "Laptop", Address = "192.168.1.20", Position = ScreenPosition.Left, ScreenWidth = 4480, ScreenHeight = 1440, OffsetY = 120,
+                Id = "laptop", Name = "Laptop", IdentityKey = "cHJldmlldw==", Address = "192.168.1.20", Position = ScreenPosition.Left, ScreenWidth = 4480, ScreenHeight = 1440, OffsetY = 120,
                 Monitors =
                 {
                     new MonitorPlacement { Id = "\\\\.\\DISPLAY1", X = -2560, Y = 120, Width = 2560, Height = 1440, RemoteWidth = 2560, RemoteHeight = 1440, Primary = true },

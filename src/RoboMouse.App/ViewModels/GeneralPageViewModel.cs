@@ -15,6 +15,26 @@ public sealed partial class GeneralPageViewModel : PageViewModel
     [ObservableProperty] private bool _startMinimized;
     [ObservableProperty] private string _toggleHotkey;
 
+    public sealed record Route(string Label, string Id, string Key, bool Receive)
+    {
+        public override string ToString() => Label;
+    }
+
+    public List<Route> Routes { get; } = [new("Off", "", "", false)];
+    public bool HasAudioPeers => Routes.Count > 1;
+    public List<string> Inputs { get; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSending), nameof(IsReceiving))]
+    private Route? _selectedRoute;
+    [ObservableProperty] private string? _selectedInput;
+    [ObservableProperty] private string _microphoneStatus = string.Empty;
+    public bool IsSending => SelectedRoute is { Receive: false, Key.Length: > 0 };
+    public bool IsReceiving => SelectedRoute is { Receive: true };
+
+    internal MicrophoneSettings? GetMicrophoneSettings() =>
+        SelectedRoute is { Key.Length: > 0 } route
+            ? new(route.Id, route.Key, route.Receive, route.Receive ? "" : SelectedInput ?? "")
+            : null;
+
     [ObservableProperty] private bool _shareClipboard;
     [ObservableProperty] private bool _syncText;
     [ObservableProperty] private bool _syncImages;
@@ -47,6 +67,28 @@ public sealed partial class GeneralPageViewModel : PageViewModel
 
     public GeneralPageViewModel(AppSettings settings)
     {
+        foreach (var peer in settings.Peers.Where(p => p != null && !string.IsNullOrWhiteSpace(p.IdentityKey)))
+        {
+            var name = settings.Peers.Any(other => other != null && other != peer && other.Name == peer.Name)
+                ? $"{peer.Name} ({peer.Address})" : peer.Name;
+            Routes.Add(new($"Send to {name}", peer.Id, peer.IdentityKey, false));
+            Routes.Add(new($"Receive from {name}", peer.Id, peer.IdentityKey, true));
+        }
+        var saved = settings.Microphone;
+        _selectedRoute = Routes.FirstOrDefault(r => saved != null &&
+            saved.Matches(r.Id, r.Key) && saved.Receive == r.Receive) ?? Routes[0];
+        try
+        {
+            Inputs.AddRange(MicrophoneRelay.Inputs().Select(d => d.Name));
+        }
+        catch (Exception)
+        {
+            // Device enumeration must never prevent opening Settings.
+            Inputs.Clear();
+        }
+        _selectedInput = saved is { Receive: false } ? saved.Input : Inputs.FirstOrDefault();
+        if (!string.IsNullOrEmpty(_selectedInput) && !Inputs.Contains(_selectedInput))
+            Inputs.Add(_selectedInput);
         _machineName = settings.MachineName;
         _startWithWindows = settings.StartWithWindows;
         _startMinimized = settings.StartMinimized;

@@ -59,6 +59,13 @@ public class AppSettings
     /// </summary>
     public List<PeerConfig> Peers { get; set; } = new();
 
+    private volatile MicrophoneSettings? _microphone;
+    public MicrophoneSettings? Microphone
+    {
+        get => _microphone;
+        set => _microphone = value;
+    }
+
     /// <summary>
     /// Clipboard synchronization settings.
     /// </summary>

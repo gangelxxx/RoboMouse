@@ -32,6 +32,7 @@ public sealed class TrayController : IDisposable
     private readonly UpdateChecker? _updates;
     private readonly DispatcherTimer? _updateTimer;
     private readonly ServiceBackend _backend;
+    private readonly MicrophoneRelay _microphone;
     private readonly IClassicDesktopStyleApplicationLifetime _lifetime;
     private readonly TrayIcon _trayIcon;
     private readonly NativeMenu _menu;
@@ -135,6 +136,11 @@ public sealed class TrayController : IDisposable
 #endif
 
         _service.Start();
+        _microphone = new MicrophoneRelay(_settings, _service, status => OnUi(() =>
+        {
+            _backend.MicrophoneStatus = status;
+            UpdateStatus();
+        }));
         UpdateStatus();
         ShowNetworkErrors();
         ShowSettingsLoadNotice();
@@ -396,7 +402,8 @@ public sealed class TrayController : IDisposable
 
         _statusItem.Header = status;
         _trayIcon.Icon = _icons[state];
-        var tip = $"RoboMouse - {status}";
+        var tip = string.IsNullOrEmpty(_backend.MicrophoneStatus)
+            ? $"RoboMouse - {status}" : $"Mic: {_backend.MicrophoneStatus} • {status}";
         _trayIcon.ToolTipText = tip.Length > 63 ? tip[..63] : tip;
     }
 
@@ -518,6 +525,7 @@ public sealed class TrayController : IDisposable
         _toasts.CloseAll();
         _trayIcon.IsVisible = false;
         HotkeyBox.SuspendGlobalHotkeys = null;
+        _microphone.Dispose();
         _service.Dispose();
         _lifetime.Shutdown();
     }
@@ -563,6 +571,7 @@ public sealed class TrayController : IDisposable
         _updateTimer?.Stop();
         _toasts.CloseAll();
         _trayIcon.IsVisible = false;
+        _microphone.Dispose();
         _trayIcon.Dispose();
         _service.Dispose();
         _settingsWindow?.Close();

@@ -20,6 +20,24 @@
         <ToggleSwitch IsChecked="{Binding StartMinimized}" />
       </views:SettingCard>
 
+      <TextBlock Classes="section" Text="Microphone (experimental)" />
+      <views:SettingCard Header="Share with one paired PC"
+                         Description="Choose Send on one PC and Receive on the other. Audio continues when the mouse returns. Turn sharing off to pause.">
+        <ComboBox ItemsSource="{Binding Routes}" SelectedItem="{Binding SelectedRoute}" Width="245"
+                  AutomationProperties.Name="Microphone sharing" />
+      </views:SettingCard>
+      <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap" IsVisible="{Binding !HasAudioPeers}"
+                 Text="Pair with another PC first, then reopen Settings to select it." />
+      <views:SettingCard Header="Microphone input" Classes="nested" IsVisible="{Binding IsSending}">
+        <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" Width="245"
+                  AutomationProperties.Name="Microphone input" />
+      </views:SettingCard>
+      <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap" IsVisible="{Binding IsReceiving}"
+                 Text="Install the RoboMouse Microphone driver on this PC, then select it in your calling app." />
+      <TextBlock Classes="caption" Margin="4,4,0,0" TextWrapping="Wrap"
+                 IsVisible="{Binding MicrophoneStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 Text="{Binding MicrophoneStatus}" AutomationProperties.LiveSetting="Polite" />
+
       <TextBlock Classes="section" Text="Moving between screens" />
       <views:SettingCard Header="Toggle hotkey"
                          Description="Releases control of another screen if you are stuck there; otherwise turns sharing on or off. Click the box and press the new combination.">

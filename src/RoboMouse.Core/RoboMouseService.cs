@@ -165,7 +165,7 @@ public sealed partial class RoboMouseService : IDisposable
     private readonly Dictionary<string, PeerPowerState> _peerPowerStates = new();
     private string? _powerHostId;
 
-    private bool _enabled;
+    private volatile bool _enabled;
     private bool _disposed;
 
     private string? _pairingKeySource;
@@ -978,6 +978,8 @@ public sealed partial class RoboMouseService : IDisposable
         if (peer == null)
             return false;
 
+        if (_settings.Microphone?.PeerId == peerId)
+            _settings.Microphone = null;
         peer.IdentityKey = string.Empty;
         SaveSettings("forgot peer identity");
         SimpleLogger.Log("Connect", $"Forgot the identity key of {peer.Name}; it pairs again with the pairing code");
@@ -1005,6 +1007,8 @@ public sealed partial class RoboMouseService : IDisposable
     /// </summary>
     public async Task RemovePeerAsync(PeerConfig peer)
     {
+        if (_settings.Microphone?.PeerId == peer.Id)
+            _settings.Microphone = null;
         try { await DisconnectFromPeerAsync(peer.Id); }
         catch (Exception ex) { SimpleLogger.Log("Connect", $"Disconnecting {peer.Name} failed: {ex.Message}"); }
 
@@ -1397,6 +1401,8 @@ public sealed partial class RoboMouseService : IDisposable
 
     /// <summary>Gets the live connection to a peer, if any.</summary>
     public PeerConnection? GetConnection(string peerId) => _registry.Get(peerId);
+
+    public bool CanShareMicrophone => Enabled && !_sessionLocked && !_screensaverRunning;
 
     /// <summary>
     /// Tests a configured peer. Uses the live connection when there is one; otherwise probes the address.
